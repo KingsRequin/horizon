@@ -12,6 +12,7 @@ use crate::host::{AppHandle, Emitter, Manager};
 use crate::state::{AppState, settings, settings_path};
 use crate::util::{lock, start_thread};
 use horizon_core::layout::{BarMusic, BarOptionsPatch, BarRole, BarStyle, Interaction, TilesMode};
+use horizon_core::ringtone::Ringtone;
 use horizon_core::settings::{Settings, SettingsFile};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -266,6 +267,9 @@ pub fn apply_edit(s: &mut Settings, id: &str, v: &Edit) -> Result<(), String> {
         "autohide.reveal_ms" => s.autohide.reveal_ms = int(0, 5000)? as u64,
         "timer.focus" => s.timer.focus = int(1, 600)? as u32,
         "timer.rest" => s.timer.rest = int(1, 600)? as u32,
+        "sounds.timer" => s.sounds.timer = Ringtone::parse(&text()?).ok_or_else(bad)?,
+        "sounds.pomodoro" => s.sounds.pomodoro = Ringtone::parse(&text()?).ok_or_else(bad)?,
+        "sounds.alarm" => s.sounds.alarm = Ringtone::parse(&text()?).ok_or_else(bad)?,
         _ => return Err(format!("option inconnue : {id}")),
     }
     Ok(())

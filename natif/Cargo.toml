@@ -74,6 +74,7 @@ base64 = "0.23"
 qrcode = { version = "0.15", default-features = false }
 # Sondes TCP du serveur du module Téléphone (un téléphone parti sans fermer sa connexion).
 socket2 = "0.6"
+symphonia = { version = "0.5", default-features = false, features = ["mp3"] }
 
 [dev-dependencies]
 # Joue l'appli face au serveur du module « Téléphone ».

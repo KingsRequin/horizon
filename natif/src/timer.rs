@@ -1,8 +1,9 @@
 //! Minuteur, pomodoro et chronomètre (panneau de l'horloge) : une séance à la fois. L'état vit
 //! ici, partagé par toutes les barres et conservé quand elles se rechargent ; les barres
 //! affichent le temps restant (ou écoulé) à partir de l'échéance (ou du départ). Fin ou
-//! changement de phase : alerte dans l'îlot (et événement `timer` des plugins : Prisme y joue un
-//! bref signal). La mini-fenêtre déplaçable (`ui::timer_float`) suit chaque séance quand elle
+//! changement de phase : sonnerie réglée (`sounds`, une pour le minuteur, une pour le
+//! pomodoro), alerte dans l'îlot tant que ça sonne (un clic coupe la sonnerie) et événement
+//! `timer` des plugins (Prisme y joue un bref signal). La mini-fenêtre déplaçable (`ui::timer_float`) suit chaque séance quand elle
 //! est demandée ; ce choix et sa place sont gardés dans `%APPDATA%\Horizon\timer-float.json`.
 //!
 //! Repris de `app/src-tauri/src/timer.rs`, avec les calculs d'affichage de `app/src/lib/timer.ts`
@@ -11,6 +12,7 @@
 use crate::alerts::{Alert, Severity};
 use crate::events::EV_TIMER;
 use crate::host::{AppHandle, Emitter, Manager};
+use crate::sounds::Purpose;
 use crate::util::{Waker, start_thread};
 use horizon_core::config::OrderedWriter;
 use horizon_core::dnd::AlertKind;
@@ -141,8 +143,14 @@ fn announcement(ev: TimerEvent) -> (String, String) {
 fn announce(app: &AppHandle, ev: TimerEvent) {
     let (title, body) = announcement(ev);
     log::info!("minuteur : {title} ({body})");
+    // Sonneries réglées séparément : minuteur terminé, phases du pomodoro.
+    let purpose = match ev {
+        TimerEvent::Finished { .. } => Purpose::Timer,
+        TimerEvent::Phase { .. } => Purpose::Pomodoro,
+    };
+    let ringing = crate::sounds::ring(purpose);
     crate::plugins::events::emit(app, "timer", serde_json::json!({ "state": "done", "title": title }));
-    crate::alerts::show(app, AlertKind::Timer, Alert::icon("timer", Severity::Attention, title, body));
+    crate::alerts::show(app, AlertKind::Timer, Alert::icon("timer", Severity::Attention, title, body).ringing(ringing));
 }
 
 /// Fil des échéances : dort jusqu'à la prochaine (au plus `MAX_SLEEP`) ou jusqu'à un

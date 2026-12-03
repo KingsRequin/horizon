@@ -2,9 +2,12 @@
 //! début de chaque minute, date en français pour les exemplaires qui la montrent (`showDate`),
 //! minuteur ou chronomètre en cours à côté (temps revu chaque seconde, seulement tant qu'il
 //! tourne).
-//! Le minuteur est au cœur (`crate::timer`) ; son panneau : `panel.rs`.
+//! Le minuteur et les alarmes sont au cœur (`crate::timer`, `crate::alarms`) ; leur panneau :
+//! `panel.rs`.
 
 mod panel;
+
+pub use panel::show_alarms_tab;
 
 use crate::events::EV_TIMER;
 use crate::host::{self, AppHandle};

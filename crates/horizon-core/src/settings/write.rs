@@ -2,6 +2,7 @@
 //! décrit, pour qui ouvre le fichier à la main.
 
 use super::Settings;
+use crate::ringtone::Ringtone;
 use std::fmt::Write;
 
 /// Chaîne TOML entre guillemets (caractères spéciaux échappés).
@@ -15,6 +16,23 @@ fn line<T: std::fmt::Display>(out: &mut String, key: &str, v: Option<T>, unset: 
         Some(v) => writeln!(out, "{key} = {v}"),
         None => writeln!(out, "# {key} = {unset}"),
     };
+}
+
+/// Liste en commentaire, coupée en lignes de 90 colonnes au plus : « # a, b, c, … z. ».
+fn comment_list<'a>(items: impl Iterator<Item = &'a str>) -> String {
+    let items: Vec<&str> = items.collect();
+    let mut lines = vec!["#".to_owned()];
+    for (i, item) in items.iter().enumerate() {
+        let word = format!("{item}{}", if i + 1 == items.len() { "." } else { "," });
+        let last = lines.last_mut().expect("une ligne au moins");
+        if last.len() + 1 + word.len() > 90 {
+            lines.push(format!("# {word}"));
+        } else {
+            last.push(' ');
+            last.push_str(&word);
+        }
+    }
+    lines.join("\n")
 }
 
 impl Settings {
@@ -60,6 +78,13 @@ impl Settings {
              focus = {}\n\
              rest = {}\n\
              \n\
+             [sounds]\n\
+             # Sonnerie du minuteur terminé, de chaque phase du pomodoro et des alarmes, au choix :\n\
+             {}\n\
+             timer = {}\n\
+             pomodoro = {}\n\
+             alarm = {}\n\
+             \n\
              [alerts]\n\
              # « Claude attend » : dans l'îlot de l'écran principal, et signal lumineux par Prisme.\n",
             quoted(&n.start),
@@ -73,6 +98,10 @@ impl Settings {
             t.presets.iter().map(u32::to_string).collect::<Vec<_>>().join(", "),
             t.focus,
             t.rest,
+            comment_list(Ringtone::all().map(Ringtone::id)),
+            quoted(self.sounds.timer.id()),
+            quoted(self.sounds.pomodoro.id()),
+            quoted(self.sounds.alarm.id()),
         );
         line(&mut o, "claude_island", al.claude_island, "true");
         line(&mut o, "claude_light", al.claude_light, "true");
@@ -142,6 +171,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::super::{AlertSettings, Settings, SettingsFile};
+    use crate::ringtone::Ringtone as R;
     use crate::testdir::TestDir;
 
     #[test]
@@ -152,6 +182,7 @@ mod tests {
         s.night.dnd = true;
         s.palette.hotkey = "Win+Shift+\"P\"".into();
         s.timer.presets = vec![10, 20];
+        s.sounds = super::super::SoundSettings { timer: R::named("sonnerie-08"), pomodoro: R::NONE, alarm: R::named("reveil-mixe") };
         s.alerts = AlertSettings { dnd_discord: Some(false), headset_low: Some(25), ..AlertSettings::default() };
         s.features.headset_switch = true;
         s.features.fallback_output = r#"{0.0.0.00000000}.{a\"b}"#.into();
@@ -159,6 +190,8 @@ mod tests {
         let text = s.to_toml();
         assert!(text.contains("# claude_island = true"), "valeur non réglée en commentaire");
         assert!(text.lines().all(|l| !l.starts_with(char::is_whitespace)), "ligne indentée");
+        assert!(text.lines().all(|l| l.chars().count() <= 100), "ligne trop longue");
+        assert!(text.contains("# aucune, tonalite-claire,"), "sonneries au choix listées");
         assert_eq!(Settings::parse(&text), Some(s));
         assert_eq!(Settings::parse(&Settings::default().to_toml()), Some(Settings::default()));
     }

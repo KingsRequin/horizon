@@ -19,6 +19,7 @@ pub use music::{Backdrop, MusicSettings, Progress, Pulse};
 
 use crate::night::NightSettings;
 use crate::palette::PaletteSettings;
+use crate::ringtone::Ringtone;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -41,6 +42,24 @@ impl TimerSettings {
 impl Default for TimerSettings {
     fn default() -> Self {
         TimerSettings { presets: vec![5, 15, 25, 50], focus: 25, rest: 5 }
+    }
+}
+
+/// Section `[sounds]` : sonnerie de chaque échéance, réglée séparément.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundSettings {
+    /// Minuteur terminé.
+    pub timer: Ringtone,
+    /// Pomodoro : changement de phase (travail, pause).
+    pub pomodoro: Ringtone,
+    /// Alarme.
+    pub alarm: Ringtone,
+}
+
+impl Default for SoundSettings {
+    fn default() -> Self {
+        SoundSettings { timer: Ringtone::named("sonnerie-03"), pomodoro: Ringtone::named("sonnerie-17"), alarm: Ringtone::named("reveil-numerique") }
     }
 }
 
@@ -80,6 +99,7 @@ pub struct Settings {
     pub palette: PaletteSettings,
     pub alerts: AlertSettings,
     pub timer: TimerSettings,
+    pub sounds: SoundSettings,
     pub features: FeatureSettings,
     pub music: MusicSettings,
     pub discord: DiscordSettings,

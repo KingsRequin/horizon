@@ -13,6 +13,7 @@ use crate::options::{self, Capture, Edit, OptionsView};
 use crate::settings_window::{LABEL, SettingsPage};
 use crate::ui::menu::{self, Entry};
 use horizon_core::layout::{BAND_HEIGHT, BarOptionsPatch, BarStyle, Interaction, MAX_BAR_HEIGHT, TilesMode};
+use horizon_core::ringtone::Ringtone;
 use horizon_core::settings::{Backdrop, Progress, Pulse, Settings};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -35,6 +36,8 @@ struct State {
     pending: Option<Settings>,
     save: Rc<slint::Timer>,
     status: Rc<slint::Timer>,
+    /// Fin de la sonnerie qu'on écoute.
+    sound_end: Rc<slint::Timer>,
     /// Barres dont la hauteur personnalisée est en cours de saisie.
     custom: HashSet<String>,
 }
@@ -95,6 +98,7 @@ pub fn bind(app: &AppHandle, window: &SettingsWindow) {
     g.on_bar(|monitor, key, value| set_bar(&monitor, &key, &value));
     g.on_preset_add(|typed| change(|s| options::add_preset(s, &typed)));
     g.on_preset_remove(|m| change(|s| options::remove_preset(s, m.max(0) as u32)));
+    g.on_sound_try(|key| sound_try(&key));
     g.on_hotkey_key(hotkey_key);
     g.on_hotkey_set(|text| save_hotkey(&text));
     let a = app.clone();
@@ -188,6 +192,7 @@ pub fn closing(_app: &AppHandle) {
     with(|s| {
         s.status.stop();
         s.save.stop();
+        s.sound_end.stop();
         s.window = None;
         s.view = None;
         s.custom.clear();
@@ -297,6 +302,9 @@ fn fill() {
     super::model::sync_rc(&g.get_presets(), presets, |m| g.set_presets(m));
     g.set_timer_focus(s.timer.focus as i32);
     g.set_timer_rest(s.timer.rest as i32);
+    g.set_sound_timer(s.sounds.timer.label().into());
+    g.set_sound_pomodoro(s.sounds.pomodoro.label().into());
+    g.set_sound_alarm(s.sounds.alarm.label().into());
     // Palette.
     g.set_hotkey(s.palette.hotkey.clone().into());
     if g.get_hotkey_error().is_empty() {
@@ -464,6 +472,10 @@ fn pick(id: &str, x: f32, y: f32) {
             let now = current.alerts.headset_low.unwrap_or(0);
             options::LOW_CHOICES.iter().map(|&v| Entry::check(v.to_string(), options::low_label(v), v == now)).collect()
         }
+        "sounds.timer" | "sounds.pomodoro" | "sounds.alarm" => {
+            let now = sound_of(current, id);
+            Ringtone::all().map(|r| Entry::check(r.id(), r.label(), Some(r) == now)).collect()
+        }
         "features.fallback_output" => {
             let now = current.features.fallback_output.clone();
             let (outputs, _) = crate::mixer::outputs(&app);
@@ -486,6 +498,51 @@ fn pick(id: &str, x: f32, y: f32) {
     };
     let key = id.to_owned();
     show_pick(&w, hwnd, x, y, entries, move |value| edit(&key, Edit::Text(value)));
+}
+
+/// Sonnerie réglée sous la clé `key` (« sounds.timer »…).
+fn sound_of(s: &Settings, key: &str) -> Option<Ringtone> {
+    match key {
+        "sounds.timer" => Some(s.sounds.timer),
+        "sounds.pomodoro" => Some(s.sounds.pomodoro),
+        "sounds.alarm" => Some(s.sounds.alarm),
+        _ => None,
+    }
+}
+
+/// « Écouter » une sonnerie réglée (décodée hors du fil de l'interface), ou la couper si c'est
+/// elle qu'on écoute ; le bouton revient à « Écouter » à la fin du son.
+fn sound_try(key: &str) {
+    let Some(w) = window() else { return };
+    let g = w.global::<OptionsData>();
+    let stop = with(|s| s.sound_end.clone());
+    stop.stop();
+    if g.get_sound_playing() == key {
+        g.set_sound_playing("".into());
+        return crate::sounds::stop();
+    }
+    let Some(r) = with(|s| s.view.as_ref().and_then(|v| sound_of(&v.settings, key))) else { return };
+    g.set_sound_playing(key.into());
+    let key = key.to_owned();
+    crate::util::spawn_named("sonnerie-essai", move || {
+        let ms = crate::sounds::play(r);
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(w) = window() else { return };
+            let g = w.global::<OptionsData>();
+            // Une autre écoute a commencé entre-temps : elle garde le bouton.
+            if g.get_sound_playing() != key {
+                return;
+            }
+            match ms {
+                Some(ms) => with(|s| s.sound_end.clone()).start(slint::TimerMode::SingleShot, Duration::from_millis(ms), || {
+                    if let Some(w) = window() {
+                        w.global::<OptionsData>().set_sound_playing("".into());
+                    }
+                }),
+                None => g.set_sound_playing("".into()),
+            }
+        });
+    });
 }
 
 /// Choix d'une liste des animations de la musique d'une barre (`key` : backdrop, progress,

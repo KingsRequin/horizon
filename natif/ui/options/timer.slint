@@ -1,5 +1,5 @@
-// Section « Minuteur » (app/src/settings/options/TimerSection.svelte) : durées proposées par le
-// panneau de l'horloge, pomodoro.
+// Section « Minuteur et alarmes » (app/src/settings/options/TimerSection.svelte) : durées
+// proposées par le panneau de l'horloge, pomodoro, sonnerie de chaque échéance (`[sounds]`).
 
 import { Theme } from "../theme.slint";
 import { Icon } from "../components.slint";
@@ -7,7 +7,7 @@ import { Tip } from "../tooltip.slint";
 import { SettingsLayout } from "../settings/layout.slint";
 import { SettingsTitle, SettingsHeading, SettingsNote } from "../settings/text.slint";
 import { SettingRow } from "../settings/row.slint";
-import { CommitField, NumberField } from "../settings/field.slint";
+import { CommitField, NumberField, SelectField } from "../settings/field.slint";
 import { SettingsButton } from "../settings/button.slint";
 import { OptionsData } from "data.slint";
 
@@ -99,12 +99,36 @@ component AddPreset inherits HorizontalLayout {
     }
 }
 
+// Sonnerie d'une échéance : liste des sons et bouton d'écoute.
+component SoundRow inherits SettingRow {
+    in property <string> key;
+    in property <string> sound;
+    SelectField {
+        text: root.sound;
+        enabled: !OptionsData.locked;
+        open(x, y) => {
+            OptionsData.pick(root.key, x, y);
+        }
+    }
+    SettingsButton {
+        property <bool> playing: OptionsData.sound-playing == root.key;
+        text: self.playing ? "Arrêter" : "Écouter";
+        icon: self.playing ? @image-url("../../icons/phosphor/stop.svg") : @image-url("../../icons/phosphor/play.svg");
+        width: 96px;
+        height: 30px;
+        enabled: root.sound != "Aucune";
+        clicked => {
+            OptionsData.sound-try(root.key);
+        }
+    }
+}
+
 export component TimerSection inherits VerticalLayout {
     // Le champ d'ajout tient au bout de la rangée (sinon à la ligne, comme `flex-wrap`).
     property <bool> fits: chips.preferred-width + 6px + 72px + 6px + 80px <= SettingsLayout.content-w;
     SettingsTitle {
-        text: "Minuteur";
-        description: "Durées proposées par le panneau de l’horloge, et cycle Pomodoro.";
+        text: "Minuteur et alarmes";
+        description: "Durées proposées par le panneau de l’horloge, cycle Pomodoro, et sonnerie de chaque échéance.";
     }
     SettingsHeading {
         text: "Durées proposées";
@@ -169,5 +193,30 @@ export component TimerSection inherits VerticalLayout {
             color: SettingsLayout.t.text;
             vertical-alignment: center;
         }
+    }
+
+    SettingsHeading {
+        text: "Sonneries";
+    }
+    SoundRow {
+        label: "Minuteur terminé";
+        key: "sounds.timer";
+        sound: OptionsData.sound-timer;
+    }
+    SoundRow {
+        label: "Pomodoro";
+        hint: "À chaque passage du travail à la pause, et retour.";
+        key: "sounds.pomodoro";
+        sound: OptionsData.sound-pomodoro;
+    }
+    SoundRow {
+        label: "Alarmes";
+        hint: "Créées dans l’onglet « Alarmes » du panneau de l’horloge.";
+        key: "sounds.alarm";
+        sound: OptionsData.sound-alarm;
+    }
+    SettingsNote {
+        text: "Elle sonne une fois, avec l’alerte dans la barre ; un clic sur l’alerte la coupe.";
+        above: 6px;
     }
 }

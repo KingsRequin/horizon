@@ -33,6 +33,7 @@ pub mod presence;
 mod registry;
 pub mod restart;
 pub mod shell;
+pub mod sound;
 pub mod startmenu;
 pub mod system;
 pub mod thread_time;

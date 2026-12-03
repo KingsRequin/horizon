@@ -1,6 +1,7 @@
 //! Logique pure d'Horizon, sans dépendance à Windows : testable partout.
 
 pub mod accent;
+pub mod alarm;
 pub mod app_windows;
 pub mod apps;
 pub mod autohide;
@@ -30,6 +31,7 @@ pub mod palette;
 pub mod phone;
 pub mod plugin;
 pub mod resume;
+pub mod ringtone;
 pub mod series;
 pub mod settings;
 pub mod shortcuts;

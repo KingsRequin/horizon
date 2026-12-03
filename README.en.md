@@ -109,6 +109,7 @@ modules (to enable) and plugins from the
 *Réglages d'Horizon › Plugins*.
 
 **And also:** timer, pomodoro and stopwatch (with a floating window you can put anywhere),
+alarms (a time, days of the week), a ringtone of your choice for each among some twenty,
 volume and media on-screen display in place of Windows',
 accent color from the wallpaper, game mode, layout profiles per app, status page that tells you
 what works and what doesn't.

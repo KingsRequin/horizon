@@ -156,6 +156,12 @@ export global OptionsData {
     in property <[int]> presets;
     in property <int> timer-focus;
     in property <int> timer-rest;
+    // Sonneries (libellés) du minuteur, du pomodoro, des alarmes ; celle qu'on écoute
+    // (« sounds.timer »…, vide : aucune).
+    in property <string> sound-timer;
+    in property <string> sound-pomodoro;
+    in property <string> sound-alarm;
+    in property <string> sound-playing;
 
     // Palette.
     in property <string> hotkey;
@@ -194,6 +200,8 @@ export global OptionsData {
     callback bar(string, string, string);
     callback preset-add(string);
     callback preset-remove(int);
+    // Écouter (ou couper) la sonnerie réglée « sounds.timer »…
+    callback sound-try(string);
     // Raccourci : touche tapée pendant la saisie (texte, Ctrl, Alt, Maj, Win) ; vide = aucun.
     callback hotkey-key(string, bool, bool, bool, bool);
     callback hotkey-set(string);

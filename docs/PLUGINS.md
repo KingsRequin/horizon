@@ -313,7 +313,7 @@ chargement (sauf `alert` et `timer`).
 | `media` | `{ title, artist, playing }` |
 | `dnd` | `{ active, light }` : « Ne pas déranger » (et son option « lumière ») |
 | `alert` | `{ kind, title, shown, light }` : une alerte d'Horizon (`claude`, `battery`, `timer`, `notification`, `feedback`, `update`) ; `shown` : montrée dans l'îlot ; `light` : signal lumineux voulu (réglage « Claude attend › Signal lumineux ») |
-| `timer` | `{ state: "done", title }` : fin du minuteur ou changement de phase |
+| `timer` | `{ state: "done", title }` : fin du minuteur, changement de phase du pomodoro ou alarme |
 | `presence` | `{ away }` : session verrouillée ou écran éteint |
 | `foreground` | `{ exe }` : application au premier plan |
 

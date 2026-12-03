@@ -1,20 +1,34 @@
 // Panneau du minuteur (app/src/widgets/clock/Panel.svelte), clic sur l'horloge. Sans séance,
-// deux onglets : « Minuteur » (préréglages, durée libre, pomodoro) et « Chronomètre »
-// (démarrer). Pendant une séance : temps restant ou écoulé, pause, +5 min (minuteur) ou remise
-// à zéro (chronomètre), arrêt, et la mini-fenêtre déplaçable (bouton de l'en-tête). Option « Ne
-// pas déranger pendant la séance ». L'état est au cœur (src/timer.rs), partagé par toutes les
-// barres ; les préréglages et le pomodoro se règlent dans Réglages d'Horizon › Minuteur
-// (« Régler », phase F). Relié par src/widgets/clock/panel.rs.
+// trois onglets : « Minuteur » (préréglages, durée libre, pomodoro), « Chronomètre » (démarrer)
+// et « Alarmes ». Pendant une séance : temps restant ou écoulé, pause, +5 min (minuteur) ou
+// remise à zéro (chronomètre), arrêt, la mini-fenêtre déplaçable et les alarmes (boutons de
+// l'en-tête). Option « Ne pas déranger pendant la séance ». L'état est au cœur (src/timer.rs,
+// src/alarms.rs), partagé par toutes les barres ; préréglages, pomodoro et sonneries se règlent
+// dans Réglages d'Horizon › Minuteur et alarmes (engrenage). Relié par
+// src/widgets/clock/panel.rs.
 
 import { Theme, StyleTokens } from "../../theme.slint";
 import { Icon } from "../../components.slint";
 import { Track } from "../../gauge.slint";
 import { PanelBase } from "../../panel/base.slint";
 import { PanelHead } from "../../panel/head.slint";
-import { PanelButton, LinkButton } from "../../panel/button.slint";
+import { PanelButton } from "../../panel/button.slint";
 import { TextField } from "../../panel/field.slint";
 import { CheckRow } from "../../panel/check-row.slint";
+import { CheckBox } from "../../panel/check.slint";
 import { Divider } from "../../panel/divider.slint";
+
+// Une alarme de l'onglet « Alarmes ».
+export struct ClockPanelAlarm {
+    id: int,
+    // « 07:30 ».
+    time: string,
+    // Jours où elle sonne (bit 0 = lundi) ; 0 : une seule fois.
+    days: int,
+    // « Une fois », « En semaine »…
+    days-label: string,
+    enabled: bool,
+}
 
 export global ClockPanelData {
     // Une séance existe (en marche ou en pause).
@@ -54,6 +68,110 @@ export global ClockPanelData {
     callback settings();
     // Durée libre saisie, en minutes ; 0 : illisible.
     pure callback parse(string) -> int;
+
+    // Onglet « Alarmes » affiché (aussi pendant une séance, par le bouton de l'en-tête).
+    in-out property <bool> alarms-tab;
+    in-out property <[ClockPanelAlarm]> alarms;
+    // « Prochaine : 07:30, dans 7 h 05 » ; vide si aucune n'est allumée.
+    in-out property <string> alarm-next;
+    // Plus de place pour une alarme.
+    in-out property <bool> alarm-full;
+    // Sonnerie des alarmes (« Réveil numérique », « Aucune »).
+    in-out property <string> alarm-sound;
+    // Heure tapée lisible (« 7:30 », « 7h »).
+    pure callback alarm-parse(string) -> bool;
+    callback alarm-add(string);
+    callback alarm-enable(int, bool);
+    // Jour (0 = lundi) ajouté ou retiré.
+    callback alarm-day(int, int);
+    callback alarm-remove(int);
+}
+
+// Jour d'une alarme : lettre, allumée quand l'alarme sonne ce jour-là.
+component Day inherits PanelButton {
+    in property <bool> on;
+    width: 17px;
+    height: 20px;
+    padding-x: 0;
+    radius: Theme.r-sm;
+    rest: root.on ? Theme.accent-soft : transparent;
+    hover: root.on ? Theme.accent-soft : root.t.hover;
+    fg: root.on ? Theme.accent : root.t.text-dim;
+    hover-fg: root.on ? Theme.accent : root.t.text;
+    font-size: Theme.fs-meta;
+    font-weight: 600;
+}
+
+// Une alarme : allumée ou non, heure, jours, retrait.
+component AlarmLine inherits HorizontalLayout {
+    in property <StyleTokens> t;
+    in property <ClockPanelAlarm> alarm;
+    spacing: 8px;
+    VerticalLayout {
+        alignment: center;
+        CheckBox {
+            t: root.t;
+            checked: root.alarm.enabled;
+            toggled(on) => {
+                ClockPanelData.alarm-enable(root.alarm.id, on);
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 1px;
+        opacity: root.alarm.enabled ? 1 : Theme.o-off;
+        Text {
+            text: root.alarm.time;
+            color: root.t.text;
+            font-family: Theme.font-mono;
+            font-weight: 600;
+            font-size: Theme.fs-title;
+        }
+        Text {
+            width: 62px;
+            text: root.alarm.days-label;
+            color: root.t.text-dim;
+            font-size: Theme.fs-meta;
+            overflow: elide;
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+    HorizontalLayout {
+        spacing: 1px;
+        alignment: center;
+        for letter[i] in ["L", "M", "M", "J", "V", "S", "D"]: VerticalLayout {
+            alignment: center;
+            Day {
+                t: root.t;
+                text: letter;
+                on: Math.mod(Math.floor(root.alarm.days / Math.pow(2, i)), 2) == 1;
+                tip: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"][i];
+                clicked => {
+                    ClockPanelData.alarm-day(root.alarm.id, i);
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        PanelButton {
+            t: root.t;
+            width: 22px;
+            height: 22px;
+            padding-x: 0;
+            icon: @image-url("../../../icons/phosphor/trash.svg");
+            icon-size: 13px;
+            fg: root.t.text-dim;
+            hover-fg: root.t.bad;
+            tip: "Supprimer l’alarme";
+            clicked => {
+                ClockPanelData.alarm-remove(root.alarm.id);
+            }
+        }
+    }
 }
 
 // Bouton du panneau (`button` du Panel.svelte) : 32 px, contour, fond `surface-1`.
@@ -104,8 +222,13 @@ export component ClockPanel inherits PanelBase {
     // Durée libre saisie et sa valeur en minutes (0 : illisible).
     property <string> free-text;
     property <int> free: ClockPanelData.parse(root.free-text);
+    // Heure d'une nouvelle alarme et sa lisibilité.
+    property <string> alarm-text;
+    property <bool> alarm-ok: ClockPanelData.alarm-parse(root.alarm-text);
+    // Vue de la séance en cours (sinon les onglets).
+    property <bool> session: ClockPanelData.running && !ClockPanelData.alarms-tab;
 
-    if ClockPanelData.running: PanelHead {
+    if root.session: PanelHead {
         t: root.t;
         title: ClockPanelData.title;
         center: true;
@@ -123,8 +246,22 @@ export component ClockPanel inherits PanelBase {
                 ClockPanelData.set-floating(!ClockPanelData.floating);
             }
         }
+        PanelButton {
+            t: root.t;
+            width: 22px;
+            height: 20px;
+            padding-x: 0;
+            icon: @image-url("../../../icons/phosphor/bellSimple.svg");
+            icon-size: 13px;
+            fg: root.t.text-dim;
+            hover-fg: root.t.text;
+            tip: "Alarmes";
+            clicked => {
+                ClockPanelData.alarms-tab = true;
+            }
+        }
     }
-    if ClockPanelData.running: Text {
+    if root.session: Text {
         text: ClockPanelData.countdown;
         color: ClockPanelData.rest ? root.t.ok : root.t.text;
         opacity: ClockPanelData.paused ? Theme.o-stale : 1;
@@ -134,12 +271,12 @@ export component ClockPanel inherits PanelBase {
         height: Theme.fs-hero * 1.0;
         vertical-alignment: center;
     }
-    if ClockPanelData.running && !ClockPanelData.stopwatch: Track {
+    if root.session && !ClockPanelData.stopwatch: Track {
         t: root.t;
         value: ClockPanelData.progress;
         tint: ClockPanelData.rest ? root.t.ok : Theme.accent;
     }
-    if ClockPanelData.running: HorizontalLayout {
+    if root.session: HorizontalLayout {
         spacing: 6px;
         if ClockPanelData.paused: ActionCell {
             t: root.t;
@@ -191,41 +328,118 @@ export component ClockPanel inherits PanelBase {
         }
     }
 
-    if !ClockPanelData.running: HorizontalLayout {
+    // Onglets (pendant une séance, « Minuteur » ou « Chronomètre » ramène à la séance).
+    if !root.session: HorizontalLayout {
         spacing: 2px;
         Tab {
             t: root.t;
             text: "Minuteur";
-            active: !ClockPanelData.chrono;
+            active: !ClockPanelData.alarms-tab && !ClockPanelData.chrono;
             clicked => {
+                ClockPanelData.alarms-tab = false;
                 ClockPanelData.chrono = false;
             }
         }
         Tab {
             t: root.t;
             text: "Chronomètre";
-            active: ClockPanelData.chrono;
+            active: !ClockPanelData.alarms-tab && ClockPanelData.chrono;
             clicked => {
+                ClockPanelData.alarms-tab = false;
                 ClockPanelData.chrono = true;
+            }
+        }
+        Tab {
+            t: root.t;
+            text: "Alarmes";
+            active: ClockPanelData.alarms-tab;
+            clicked => {
+                ClockPanelData.alarms-tab = true;
             }
         }
         Rectangle {
             horizontal-stretch: 1;
         }
-        if !ClockPanelData.chrono: LinkButton {
+        if ClockPanelData.alarms-tab || !ClockPanelData.chrono: PanelButton {
             t: root.t;
+            width: 24px;
+            height: 24px;
             padding-x: 0;
-            fg: Theme.accent;
-            hover-fg: Theme.accent;
-            text: "Régler";
+            icon: @image-url("../../../icons/phosphor/gearSix.svg");
+            icon-size: 14px;
+            fg: root.t.text-dim;
+            hover-fg: root.t.text;
+            tip: ClockPanelData.alarms-tab ? "Régler la sonnerie" : "Régler les durées et les sonneries";
             clicked => {
                 ClockPanelData.settings();
             }
         }
     }
 
+    // Alarmes.
+    if ClockPanelData.alarms-tab && ClockPanelData.alarms.length == 0: Text {
+        text: "Aucune alarme. Tape une heure dessous pour en créer une.";
+        width: root.width;
+        color: root.t.text-dim;
+        font-size: Theme.fs-meta;
+        wrap: word-wrap;
+    }
+    if ClockPanelData.alarms-tab && ClockPanelData.alarms.length > 0: VerticalLayout {
+        spacing: 8px;
+        for a in ClockPanelData.alarms: AlarmLine {
+            t: root.t;
+            alarm: a;
+        }
+    }
+    if ClockPanelData.alarms-tab && !ClockPanelData.alarm-full: HorizontalLayout {
+        spacing: 6px;
+        TextField {
+            t: root.t;
+            horizontal-stretch: 1;
+            text <=> root.alarm-text;
+            placeholder: "Heure : 7:30, 18h…";
+            invalid: self.text != "" && !root.alarm-ok;
+            accepted => {
+                root.add-alarm();
+            }
+        }
+        Btn {
+            t: root.t;
+            height: 30px;
+            enabled: root.alarm-ok;
+            icon: @image-url("../../../icons/phosphor/plus.svg");
+            icon-size: 12px;
+            text: "Ajouter";
+            clicked => {
+                root.add-alarm();
+            }
+        }
+    }
+    if ClockPanelData.alarms-tab && ClockPanelData.alarm-full: Text {
+        text: "Huit alarmes au plus : supprimes-en une pour en ajouter.";
+        width: root.width;
+        color: root.t.text-dim;
+        font-size: Theme.fs-meta;
+        wrap: word-wrap;
+    }
+    if ClockPanelData.alarms-tab: VerticalLayout {
+        spacing: 2px;
+        if ClockPanelData.alarm-next != "": Text {
+            text: ClockPanelData.alarm-next;
+            color: root.t.text;
+            font-size: Theme.fs-meta;
+        }
+        Text {
+            text: "Sonnerie : " + ClockPanelData.alarm-sound + ". Un jour coché : chaque semaine ; aucun : une seule fois.";
+            width: root.width;
+            color: root.t.text-dim;
+            font-size: Theme.fs-meta;
+            wrap: word-wrap;
+        }
+    }
+
     // Chronomètre, sans séance : départ à zéro.
-    if !ClockPanelData.running && ClockPanelData.chrono: Text {
+    if !ClockPanelData.running && !ClockPanelData.alarms-tab && ClockPanelData.chrono: Text {
         text: "0:00";
         color: root.t.text-dim;
         font-family: Theme.font-mono;
@@ -234,7 +448,7 @@ export component ClockPanel inherits PanelBase {
         height: Theme.fs-hero * 1.0;
         vertical-alignment: center;
     }
-    if !ClockPanelData.running && ClockPanelData.chrono: Cell {
+    if !ClockPanelData.running && !ClockPanelData.alarms-tab && ClockPanelData.chrono: Cell {
         t: root.t;
         primary: true;
         icon: @image-url("../../../icons/phosphor/play.svg");
@@ -245,7 +459,7 @@ export component ClockPanel inherits PanelBase {
         }
     }
 
-    if !ClockPanelData.running && !ClockPanelData.chrono: HorizontalLayout {
+    if !ClockPanelData.running && !ClockPanelData.alarms-tab && !ClockPanelData.chrono: HorizontalLayout {
         spacing: 6px;
         for m in ClockPanelData.presets: Cell {
             t: root.t;
@@ -270,7 +484,7 @@ export component ClockPanel inherits PanelBase {
         }
     }
     // Durée libre : « 12 », « 1 h 30 »… puis Entrée (saisie gardée tant que le panneau existe).
-    if !ClockPanelData.running && !ClockPanelData.chrono: HorizontalLayout {
+    if !ClockPanelData.running && !ClockPanelData.alarms-tab && !ClockPanelData.chrono: HorizontalLayout {
         spacing: 6px;
         TextField {
             t: root.t;
@@ -301,7 +515,7 @@ export component ClockPanel inherits PanelBase {
             }
         }
     }
-    if !ClockPanelData.running && !ClockPanelData.chrono: Btn {
+    if !ClockPanelData.running && !ClockPanelData.alarms-tab && !ClockPanelData.chrono: Btn {
         t: root.t;
         alignment: start;
         clicked => {
@@ -340,10 +554,10 @@ export component ClockPanel inherits PanelBase {
     }
 
     // `margin-top: auto; padding-top: 10px; border-top`.
-    Divider {
+    if !ClockPanelData.alarms-tab: Divider {
         t: root.t;
     }
-    CheckRow {
+    if !ClockPanelData.alarms-tab: CheckRow {
         t: root.t;
         height: 16px;
         checked: ClockPanelData.dnd;
@@ -363,6 +577,13 @@ export component ClockPanel inherits PanelBase {
             color: root.t.text-dim;
             font-size: Theme.fs-meta;
             vertical-alignment: center;
+        }
+    }
+
+    function add-alarm() {
+        if root.alarm-ok {
+            ClockPanelData.alarm-add(root.alarm-text);
+            root.alarm-text = "";
         }
     }
 

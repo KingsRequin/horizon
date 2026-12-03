@@ -6,6 +6,7 @@
 //! imite Tauri), les modules de services repris de `app/src-tauri/src` (`state`, `bars`,
 //! `autohide`…), `ui` (fenêtres Slint et leur liaison), `widgets` (catalogue).
 
+pub mod alarms;
 pub mod alerts;
 pub mod accent;
 pub mod autohide;
@@ -39,6 +40,7 @@ pub mod settings_window;
 pub mod state;
 pub mod status;
 pub mod tiles;
+pub mod sounds;
 pub mod timer;
 pub mod tray;
 pub mod ui;
@@ -78,6 +80,7 @@ const STARTS: &[(&str, Start)] = &[
     ("mode nuit", comfort::start),
     ("ne pas déranger", dnd::start),
     ("minuteur", timer::start),
+    ("alarmes", alarms::start),
     ("mini-fenêtre du minuteur", ui::timer_float::start),
     ("plugins", plugins::start),
     ("réglages", options::start),
@@ -162,6 +165,7 @@ pub fn run() {
     app.manage(mixer::Mixer::default());
     app.manage(dnd::DndHub::default());
     app.manage(timer::TimerHub::default());
+    app.manage(alarms::AlarmHub::default());
     app.manage(status::Health::default());
     app.manage(accent::Accent::default());
     app.manage(palette::Palette::default());

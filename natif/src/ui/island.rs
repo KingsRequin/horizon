@@ -16,7 +16,7 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 /// Durée d'affichage d'une alerte (sans durée propre).
-const FLASH_MS: u64 = 3200;
+pub const FLASH_MS: u64 = 3200;
 /// Fondu de sortie (`--dur-fast`).
 const FADE_OUT: Duration = Duration::from_millis(120);
 /// Numéro fixe de l'îlot d'une activité de plugin : il ne rejoue pas son entrée à chaque seconde.
@@ -105,6 +105,7 @@ fn action_tip(a: Option<&Action>) -> &'static str {
         Some(Action::Capture { .. }) => "Coller le chemin dans le terminal (sans l’envoyer)",
         Some(Action::Update) => "Installer et redémarrer Horizon",
         Some(Action::CutInput { .. }) => "Couper le clavier et la souris de ce téléphone",
+        Some(Action::Silence) => "Couper la sonnerie",
         None => "",
     }
 }
@@ -309,6 +310,10 @@ fn run(app: &AppHandle) {
         Some(Action::CutInput { phone }) => {
             end_flash();
             crate::widgets::phone::witness::cut(app, &phone);
+        }
+        Some(Action::Silence) => {
+            end_flash();
+            crate::sounds::stop();
         }
         None => {}
     }

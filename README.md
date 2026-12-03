@@ -105,7 +105,8 @@ les modules intégrés (à activer) et les plugins de la
 *Réglages d'Horizon › Plugins*.
 
 **Et aussi :** minuteur, pomodoro et chronomètre (avec une fenêtre flottante à placer n'importe
-où), affichage du volume et du média à la place de celui de
+où), alarmes (une heure, des jours de la semaine), une sonnerie au choix pour chacun parmi une
+vingtaine, affichage du volume et du média à la place de celui de
 Windows, couleur d'accent tirée du fond d'écran, mode jeu, profils de disposition par appli,
 page « État » qui dit ce qui marche et ce qui ne marche pas.
 

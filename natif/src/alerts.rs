@@ -49,6 +49,8 @@ pub enum Action {
     Update,
     /// Coupe le clavier et la souris d'un téléphone (retire son droit `input`).
     CutInput { phone: String },
+    /// Coupe la sonnerie en cours (minuteur, alarme).
+    Silence,
 }
 
 /// Image RGBA déjà arrondie, à poser telle quelle.
@@ -111,6 +113,21 @@ impl Alert {
     pub fn with_action(mut self, action: Action) -> Alert {
         self.action = Some(action);
         self
+    }
+
+    /// Durée d'affichage (ms).
+    pub fn with_hold(mut self, hold_ms: u64) -> Alert {
+        self.hold_ms = Some(hold_ms);
+        self
+    }
+
+    /// Alerte d'une échéance (minuteur, pomodoro, alarme) qui fait sonner `ringing` (durée du
+    /// son, ms) : affichée tant que ça sonne, un clic coupe la sonnerie.
+    pub fn ringing(self, ringing: Option<u64>) -> Alert {
+        match ringing {
+            Some(ms) => self.with_action(Action::Silence).with_hold(ms.max(crate::ui::island::FLASH_MS)),
+            None => self,
+        }
     }
 
     /// Miniature à la place du logo, et durée d'affichage plus longue (le temps d'agir).

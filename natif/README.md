@@ -186,6 +186,18 @@ déranger », recharger, démarrage avec Windows, journal, quitter) ; `state.rs`
   zone de travail de l'écran le plus proche (`float_rect`) et sa place gardée
   (`timer-float.json`). Essai sans souris, instance en cours : `horizon.exe --minuteur-essai
   chrono|minuteur|pomodoro|pause|reprise|zero|stop|flottante|fixe|panneau`.
+- **Alarmes** (`src/alarms.rs`, logique pure `horizon_core::alarm` → `EV_ALARMS`) : heure et
+  jours de la semaine (aucun : une seule fois, puis éteinte), dans `alarms.json` ; onglet
+  « Alarmes » du panneau de l'horloge. Heures locales : une alarme manquée pendant une veille
+  sonne au réveil, celles passées Horizon fermé ne sonnent pas. Essai : `horizon.exe
+  --alarme-essai sonner|dans1|panneau` (`dans1` ajoute une vraie alarme à la minute suivante).
+- **Sonneries** (`src/sounds.rs`, catalogue `horizon_core::ringtone`, lecture
+  `horizon_sys::sound`) : une par usage (`[sounds]` : `timer`, `pomodoro`, `alarm`), MP3
+  embarqués dans l'exe (`sounds/ringtones/`, provenance et licence dans son `LICENCE.md`),
+  décodés par `symphonia` à chaque sonnerie et joués par `PlaySound`. Un son à la fois ;
+  l'alerte de l'îlot reste tant que ça sonne et un clic la coupe (`Action::Silence`). Ajouter un
+  son : le fichier (sonie égalisée, `ffmpeg -af loudnorm=I=-18:TP=-1.5`), sa ligne dans
+  `TONES` et dans `FILES` (un test vérifie qu'ils se répondent).
 - **Animations de la musique, par barre** : `BarLayout::music` (`horizon_core::layout::BarMusic` :
   `backdrop`, `progress`, `pulse`, dans `layout.json`), réglées par `BarOptionsPatch` (Réglages ›
   Barres, `ui::options::music_entries` ; menu de la barre › Musique, `MenuAction::Music`).
