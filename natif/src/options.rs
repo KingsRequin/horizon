@@ -213,15 +213,7 @@ pub fn height_choice(height: u32, custom: bool) -> String {
 
 /// Heure « HH:MM » normalisée (`<input type="time">`) : « 7:5 », « 07h05 », « 0705 » → « 07:05 ».
 pub fn normalize_time(s: &str) -> Option<String> {
-    let s = s.trim();
-    let (h, m) = match s.split_once([':', 'h', 'H']) {
-        Some((h, m)) => (h, if m.is_empty() { "0" } else { m }),
-        None if s.len() == 4 && s.chars().all(|c| c.is_ascii_digit()) => s.split_at(2),
-        None if (1..=2).contains(&s.len()) => (s, "0"),
-        None => return None,
-    };
-    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
-    (h < 24 && m < 60).then(|| format!("{h:02}:{m:02}"))
+    horizon_core::time::parse_clock(s).map(|(h, m)| format!("{h:02}:{m:02}"))
 }
 
 /// Applique la modification `id` (chemin dans `settings.toml`) ; refusée si l'option est

@@ -44,6 +44,21 @@ pub fn from_winrt(universal: i64) -> u64 {
     ((universal - EPOCH_DIFF_100NS).max(0) / 10_000) as u64
 }
 
+/// Heure tapée (heures, minutes) : « 7:30 », « 07h05 », « 7h », « 7 h 05 », « 0730 », « 7 ».
+/// `None` si illisible ou hors de 00:00–23:59.
+pub fn parse_clock(s: &str) -> Option<(u8, u8)> {
+    let s = s.trim();
+    let (h, m) = match s.split_once([':', 'h', 'H']) {
+        Some((h, m)) => (h.trim(), if m.trim().is_empty() { "0" } else { m.trim() }),
+        None if s.len() == 4 && s.chars().all(|c| c.is_ascii_digit()) => s.split_at(2),
+        None if (1..=2).contains(&s.len()) => (s, "0"),
+        None => return None,
+    };
+    let two_digits = |t: &str| (!t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit())).then(|| t.parse::<u8>().ok()).flatten();
+    let (h, m) = (two_digits(h)?, two_digits(m)?);
+    (h < 24 && m < 60).then_some((h, m))
+}
+
 fn minutes_of_day(t: chrono::NaiveTime) -> u32 {
     use chrono::Timelike;
     t.hour() * 60 + t.minute()
@@ -58,6 +73,29 @@ mod tests {
         let t = chrono::NaiveTime::from_hms_opt(22, 35, 59).unwrap();
         assert_eq!(minutes_of_day(t), 22 * 60 + 35);
         assert_eq!(minutes_of_day(chrono::NaiveTime::MIN), 0);
+    }
+
+    #[test]
+    fn typed_clock_times() {
+        for (t, v) in [
+            ("7:30", Some((7, 30))),
+            (" 7:05 ", Some((7, 5))),
+            ("07h30", Some((7, 30))),
+            ("7h", Some((7, 0))),
+            ("7 h 05", Some((7, 5))),
+            ("0730", Some((7, 30))),
+            ("7", Some((7, 0))),
+            ("23:59", Some((23, 59))),
+            ("24:00", None),
+            ("7:60", None),
+            ("", None),
+            ("midi", None),
+            ("7:3a", None),
+            ("7:005", None),
+            ("12345", None),
+        ] {
+            assert_eq!(parse_clock(t), v, "{t:?}");
+        }
     }
 
     #[test]
