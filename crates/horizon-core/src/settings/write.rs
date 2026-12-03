@@ -87,30 +87,29 @@ impl Settings {
         let f = &self.features;
         let _ = write!(
             o,
-            "
-             [features]
-             # Nouvelle capture d'écran : l'îlot propose de coller son chemin dans la session Claude qui
-             # attend (jamais Entrée).
-             capture_to_claude = {}
-             # Casque éteint : la sortie audio passe sur fallback_output (identifiant de la sortie, choisi
-             # dans « Réglages d'Horizon › Général »), puis revient quand il se rallume.
-             headset_switch = {}
-             fallback_output = {}
-             # Appli plein écran sur l'écran principal : spectre coupé, sondages espacés.
-             game_mode = {}
-             # Couleur d'accent tirée du fond d'écran (barres, ambiance de Prisme), et aussi celle
-             # de Windows (windows_accent ; celle d'origine revient quand c'est coupé).
-             wallpaper_accent = {}
-             windows_accent = {}
-             # Volume et média affichés dans la barre principale à la place de l'affichage de
-             # Windows ; osd_track : titre de chaque nouveau morceau.
-             osd = {}
-             osd_track = {}
-             # Versions publiées : nouvelle version cherchée sur GitHub, installée au démarrage suivant.
-             auto_update = {}
-             # Module « Sessions Claude Code » (page Plugins des réglages). Non réglé : activé
-             # seulement si son widget est sur une barre ou si les hooks d'Horizon sont dans Claude Code.
-",
+            "\n\
+             [features]\n\
+             # Nouvelle capture d'écran : l'îlot propose de coller son chemin dans la session Claude qui\n\
+             # attend (jamais Entrée).\n\
+             capture_to_claude = {}\n\
+             # Casque éteint : la sortie audio passe sur fallback_output (identifiant de la sortie, choisi\n\
+             # dans « Réglages d'Horizon › Général »), puis revient quand il se rallume.\n\
+             headset_switch = {}\n\
+             fallback_output = {}\n\
+             # Appli plein écran sur l'écran principal : spectre coupé, sondages espacés.\n\
+             game_mode = {}\n\
+             # Couleur d'accent tirée du fond d'écran (barres, ambiance de Prisme), et aussi celle\n\
+             # de Windows (windows_accent ; celle d'origine revient quand c'est coupé).\n\
+             wallpaper_accent = {}\n\
+             windows_accent = {}\n\
+             # Volume et média affichés dans la barre principale à la place de l'affichage de\n\
+             # Windows ; osd_track : titre de chaque nouveau morceau.\n\
+             osd = {}\n\
+             osd_track = {}\n\
+             # Versions publiées : nouvelle version cherchée sur GitHub, installée au démarrage suivant.\n\
+             auto_update = {}\n\
+             # Module « Sessions Claude Code » (page Plugins des réglages). Non réglé : activé\n\
+             # seulement si son widget est sur une barre ou si les hooks d'Horizon sont dans Claude Code.\n",
             f.capture_to_claude,
             f.headset_switch,
             quoted(&f.fallback_output),
@@ -126,14 +125,13 @@ impl Settings {
         // bar_pulse ne sont plus écrits.
         let _ = write!(
             o,
-            "
-             [discord]
-             # Widget Discord vocal : ta propre application Discord (portail des développeurs, avec
-             # http://localhost dans « RPC Origins »). Vide : StreamKit, l'application de Discord pour
-             # les overlays, sans rien à régler (certaines commandes peuvent alors être refusées).
-             client_id = {}
-             client_secret = {}
-",
+            "\n\
+             [discord]\n\
+             # Widget Discord vocal : ta propre application Discord (portail des développeurs, avec\n\
+             # http://localhost dans « RPC Origins »). Vide : StreamKit, l'application de Discord pour\n\
+             # les overlays, sans rien à régler (certaines commandes peuvent alors être refusées).\n\
+             client_id = {}\n\
+             client_secret = {}\n",
             quoted(&self.discord.client_id),
             quoted(&self.discord.client_secret),
         );
@@ -160,6 +158,7 @@ mod tests {
         s.features.game_mode = false;
         let text = s.to_toml();
         assert!(text.contains("# claude_island = true"), "valeur non réglée en commentaire");
+        assert!(text.lines().all(|l| !l.starts_with(char::is_whitespace)), "ligne indentée");
         assert_eq!(Settings::parse(&text), Some(s));
         assert_eq!(Settings::parse(&Settings::default().to_toml()), Some(Settings::default()));
     }
