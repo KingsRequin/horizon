@@ -94,7 +94,8 @@ fn register_hotkey(app: &AppHandle) {
 
 /// Met en service le raccourci `text` (vide = aucun), à chaud. Le nouveau est pris avant de
 /// lâcher l'ancien : en cas d'échec (raccourci illisible ou déjà pris par une autre
-/// application), l'ancien reste en service et l'erreur est renvoyée.
+/// application), l'ancien reste en service et l'erreur est renvoyée. Pendant un plein écran au
+/// premier plan, il est seulement retenu, et pris à la fin de celui-ci.
 pub fn set_hotkey(app: &AppHandle, text: &str) -> Result<(), String> {
     let text = text.trim();
     let p = app.state::<Palette>();
@@ -108,19 +109,9 @@ pub fn set_hotkey(app: &AppHandle, text: &str) -> Result<(), String> {
     }
     let result = match Hotkey::parse(text) {
         None => Err(format!("raccourci « {text} » illisible : il faut Ctrl, Alt ou Win et une touche (exemple : Ctrl+Alt+P)")),
-        Some(key) if slot.handle.is_some() && Hotkey::parse(&slot.text) == Some(key) => {
-            slot.text = text.to_owned();
-            Ok(None)
-        }
-        Some(key) => {
-            let a = app.clone();
-            horizon_sys::hotkey::watch(key, move || {
-                let b = a.clone();
-                let _ = a.run_on_main_thread(move || toggle(&b));
-            })
-            .map(Some)
-            .map_err(|e| format!("raccourci {text} indisponible : {e:#}"))
-        }
+        Some(_) if slot.suspended => Ok(None),
+        Some(key) if slot.handle.is_some() && Hotkey::parse(&slot.text) == Some(key) => Ok(None),
+        Some(key) => take(app, key, text).map(Some),
     };
     match result {
         Ok(handle) => {
@@ -139,11 +130,52 @@ pub fn set_hotkey(app: &AppHandle, text: &str) -> Result<(), String> {
     }
 }
 
-/// Raccourci en service (vide = aucun) et dernière erreur.
+/// Prend le raccourci `key` (écrit `text`) : un appui ouvre ou ferme la palette.
+fn take(app: &AppHandle, key: Hotkey, text: &str) -> Result<horizon_sys::hotkey::HotkeyHandle, String> {
+    let a = app.clone();
+    horizon_sys::hotkey::watch(key, move || {
+        let b = a.clone();
+        let _ = a.run_on_main_thread(move || toggle(&b));
+    })
+    .map_err(|e| format!("raccourci {text} indisponible : {e:#}"))
+}
+
+/// Une appli plein écran a pris le premier plan (`on`), ou l'a perdu : le raccourci lui est
+/// rendu (un jeu reçoit la combinaison, la palette ne s'ouvre pas par-dessus), puis repris.
+/// Appelé à chaque relecture du masquage ; ne fait rien tant que l'état ne change pas.
+pub fn set_fullscreen(app: &AppHandle, on: bool) {
+    let Some(p) = app.try_state::<Palette>() else { return };
+    let mut slot = lock(&p.inner().hotkey);
+    if slot.suspended == on {
+        return;
+    }
+    slot.suspended = on;
+    if on {
+        if let Some(h) = slot.handle.take() {
+            h.stop();
+            log::info!("palette : raccourci {} libéré (appli plein écran au premier plan)", slot.text);
+        }
+        return;
+    }
+    let Some(key) = Hotkey::parse(&slot.text).filter(|_| slot.handle.is_none()) else { return };
+    match take(app, key, &slot.text) {
+        Ok(h) => {
+            (slot.handle, slot.error) = (Some(h), None);
+            log::info!("palette : raccourci {} repris", slot.text);
+        }
+        Err(e) => {
+            log::warn!("palette : {e}");
+            slot.error = Some(e);
+        }
+    }
+}
+
+/// Raccourci en service (vide = aucun ; gardé pendant qu'un plein écran l'a fait libérer) et
+/// dernière erreur.
 pub fn hotkey_status(app: &AppHandle) -> (String, Option<String>) {
     let Some(p) = app.try_state::<Palette>() else { return (String::new(), None) };
     let slot = lock(&p.inner().hotkey);
-    let text = if slot.handle.is_some() { slot.text.clone() } else { String::new() };
+    let text = if slot.handle.is_some() || slot.suspended { slot.text.clone() } else { String::new() };
     (text, slot.error.clone())
 }
 

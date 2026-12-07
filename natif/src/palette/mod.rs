@@ -7,13 +7,15 @@
 //!
 //! Repris de `app/src-tauri/src/palette/` : `catalogue` (les entrées), `window` (raccourci,
 //! ouverture et fermeture) ; la fenêtre est menée par `ui::palette` sur le fil de l'interface.
-//! Différence : un essai (`--palette-essai`) ouvre la palette sans qu'aucune action ne s'exécute (journalisée).
+//! Différences : un essai (`--palette-essai`) ouvre la palette sans qu'aucune action ne s'exécute
+//! (journalisée) ; le raccourci est libéré tant qu'une appli plein écran a le premier plan (un
+//! jeu reçoit alors la combinaison, et la palette ne s'ouvre pas par-dessus).
 
 mod catalogue;
 mod window;
 
 pub use catalogue::IconRef;
-pub use window::{hide, hotkey_status, open, open_essai, set_hotkey, start, toggle};
+pub use window::{hide, hotkey_status, open, open_essai, set_fullscreen, set_hotkey, start, toggle};
 pub(crate) use window::deactivated;
 
 use crate::host::{AppHandle, Manager};
@@ -66,6 +68,9 @@ struct HotkeySlot {
     handle: Option<horizon_sys::hotkey::HotkeyHandle>,
     /// Raccourci demandé qui n'a pas pu être pris, et pourquoi.
     error: Option<String>,
+    /// Appli plein écran au premier plan (jeu) : le raccourci lui est rendu (`handle` vide,
+    /// `text` gardé) jusqu'à ce qu'elle n'ait plus le premier plan.
+    suspended: bool,
 }
 
 fn usage_path() -> PathBuf {

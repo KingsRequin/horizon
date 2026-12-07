@@ -13,13 +13,18 @@ use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, PostThreadMessag
 #[derive(Debug)]
 pub struct HotkeyHandle {
     thread: u32,
+    join: std::thread::JoinHandle<()>,
 }
 
 impl HotkeyHandle {
-    /// Arrête l'écoute : le fil libère le raccourci et se termine.
+    /// Arrête l'écoute et attend que le fil ait libéré le raccourci : il peut être repris
+    /// aussitôt (fin d'un plein écran juste après son début). `on_press` ne doit pas bloquer
+    /// sur le fil qui appelle `stop`.
     pub fn stop(self) {
-        // SAFETY : message posté à la file du fil du raccourci (sans effet s'il est fini).
-        let _ = unsafe { PostThreadMessageW(self.thread, WM_QUIT, Default::default(), Default::default()) };
+        // SAFETY : message posté à la file du fil du raccourci (échoue s'il est déjà fini).
+        if unsafe { PostThreadMessageW(self.thread, WM_QUIT, Default::default(), Default::default()) }.is_ok() {
+            let _ = self.join.join();
+        }
     }
 }
 
@@ -27,7 +32,7 @@ impl HotkeyHandle {
 /// une erreur lisible si le raccourci est déjà pris par une autre application.
 pub fn watch(key: Hotkey, on_press: impl Fn() + Send + 'static) -> anyhow::Result<HotkeyHandle> {
     let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::Builder::new().name("hotkey".into()).spawn(move || {
+    let join = std::thread::Builder::new().name("hotkey".into()).spawn(move || {
         let mut mods = MOD_NOREPEAT;
         for (on, m) in [(key.ctrl, MOD_CONTROL), (key.alt, MOD_ALT), (key.shift, MOD_SHIFT), (key.win, MOD_WIN)] {
             if on {
@@ -39,7 +44,7 @@ pub fn watch(key: Hotkey, on_press: impl Fn() + Send + 'static) -> anyhow::Resul
         let ok = registered.is_ok();
         // SAFETY : appel sans argument.
         let thread = unsafe { GetCurrentThreadId() };
-        let _ = tx.send(registered.map(|()| HotkeyHandle { thread }).map_err(|e| {
+        let _ = tx.send(registered.map(|()| thread).map_err(|e| {
             if e.code() == ERROR_HOTKEY_ALREADY_REGISTERED.to_hresult() {
                 anyhow::anyhow!("déjà utilisé par une autre application")
             } else {
@@ -59,5 +64,6 @@ pub fn watch(key: Hotkey, on_press: impl Fn() + Send + 'static) -> anyhow::Resul
         // SAFETY : raccourci enregistré par ce fil.
         let _ = unsafe { UnregisterHotKey(None, 1) };
     })?;
-    rx.recv().map_err(|_| anyhow::anyhow!("fil du raccourci arrêté"))?
+    let thread = rx.recv().map_err(|_| anyhow::anyhow!("fil du raccourci arrêté"))??;
+    Ok(HotkeyHandle { thread, join })
 }

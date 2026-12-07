@@ -85,7 +85,9 @@ Ce guide décrit en détail chaque fonction, les fichiers de configuration et le
   (`timer-float.json`). L'état est tenu par Rust (partagé par les barres).
 - **Palette de commandes** : Ctrl+Alt+P (`[palette]` `hotkey` dans `settings.toml`, par
   exemple `"Win+Shift+P"` ; vide = désactivée ; relu au démarrage, raccourci déjà pris signalé
-  dans le journal). Fenêtre au centre de l'écran de la souris : raccourcis des barres,
+  dans le journal). Le raccourci est rendu à l'appli plein écran qui a le premier plan (un jeu
+  reçoit la combinaison, la palette ne s'ouvre pas par-dessus) et repris quand elle le perd.
+  Fenêtre au centre de l'écran de la souris : raccourcis des barres,
   suggestions, applis du menu Démarrer, profils, sorties audio et micros, micro, sortie audio
   suivante, sessions Claude (Entrée = terminal, Tab = oublier), « Ne pas déranger », minuteur
   (préréglages, pomodoro, chronomètre, pause, +5 min, remise à zéro, fenêtre flottante, arrêt),

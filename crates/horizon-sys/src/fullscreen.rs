@@ -4,8 +4,8 @@ use crate::win32::{class_name, frame_bounds, is_cloaked};
 use horizon_core::geometry::WinInfo;
 use windows::Win32::Foundation::{HWND, LPARAM, POINT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CURSOR_SHOWING, CURSORINFO, EnumWindows, GWL_EXSTYLE, GetCursorInfo, GetCursorPos, GetWindowLongPtrW, GetWindowTextW,
-    IsIconic, IsWindowVisible, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    CURSOR_SHOWING, CURSORINFO, EnumWindows, GWL_EXSTYLE, GetCursorInfo, GetCursorPos, GetForegroundWindow,
+    GetWindowLongPtrW, GetWindowTextW, IsIconic, IsWindowVisible, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 use windows::core::BOOL;
 
@@ -14,6 +14,7 @@ const SHELL_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_
 
 struct Ctx<'a> {
     own: &'a [isize],
+    foreground: HWND,
     out: Vec<(WinInfo, HWND)>,
 }
 
@@ -46,12 +47,14 @@ unsafe extern "system" fn callback(h: HWND, data: LPARAM) -> BOOL {
     let ignorable = overlay
         || ctx.own.contains(&(h.0 as isize))
         || SHELL_CLASSES.contains(&class_name(h).as_str());
-    ctx.out.push((WinInfo { rect, ignorable }, h));
+    ctx.out.push((WinInfo { rect, ignorable, foreground: h == ctx.foreground }, h));
     true.into()
 }
 
 fn enumerate(own: &[isize]) -> Vec<(WinInfo, HWND)> {
-    let mut ctx = Ctx { own, out: Vec::new() };
+    // SAFETY : appel sans argument.
+    let foreground = unsafe { GetForegroundWindow() };
+    let mut ctx = Ctx { own, foreground, out: Vec::new() };
     // SAFETY : énumération synchrone, le pointeur sur `ctx` reste valide pendant l'appel.
     let _ = unsafe { EnumWindows(Some(callback), LPARAM(&mut ctx as *mut _ as isize)) };
     ctx.out

@@ -15,7 +15,7 @@
 use crate::util::{Waker, lock, start_thread};
 use crate::bars::Bars;
 use horizon_core::autohide::{Params, Visibility, forget_gone, next};
-use horizon_core::geometry::{MonitorInfo, fullscreen_monitors};
+use horizon_core::geometry::{MonitorInfo, foreground_fullscreen, fullscreen_monitors};
 use horizon_core::settings::AutohideSettings;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -89,6 +89,8 @@ fn step(app: &AppHandle, states: &mut HashMap<String, Visibility>, settings: &Au
     let main_full = main.is_some_and(|m| full.contains(&m.as_str()));
     crate::game::update(app, main_full);
     crate::osd::set_main_fullscreen(main_full);
+    // Raccourci de la palette rendu à l'appli plein écran qui a le clavier (jeu), sur tout écran.
+    crate::palette::set_fullscreen(app, foreground_fullscreen(&windows, &monitors));
     // Barres qui restent visibles au-dessus d'un plein écran (réglage de la barre).
     let kept: Vec<String> = app
         .state::<crate::state::AppState>()

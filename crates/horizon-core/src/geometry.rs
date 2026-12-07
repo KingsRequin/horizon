@@ -43,6 +43,8 @@ pub struct WinInfo {
     pub rect: Rect,
     /// Fenêtre à ignorer : bureau, barre des tâches, surcouches transparentes, nos barres.
     pub ignorable: bool,
+    /// Fenêtre au premier plan (celle qui reçoit le clavier).
+    pub foreground: bool,
 }
 
 /// Écart toléré entre le bord d'une fenêtre et celui de l'écran qu'elle couvre (pixels) : un
@@ -78,6 +80,12 @@ pub fn fullscreen_monitors<'a>(windows: &[WinInfo], monitors: &'a [MonitorInfo])
         })
         .map(|m| m.id.as_str())
         .collect()
+}
+
+/// La fenêtre au premier plan couvre tout un écran (jeu, vidéo, présentation) : c'est elle qui
+/// reçoit le clavier, sur quelque écran que ce soit.
+pub fn foreground_fullscreen(windows: &[WinInfo], monitors: &[MonitorInfo]) -> bool {
+    windows.iter().find(|w| w.foreground).is_some_and(|w| monitors.iter().any(|m| is_fullscreen_on(w, m)))
 }
 
 /// Les mêmes écrans, aux mêmes places et à la même échelle ? La zone de travail est ignorée :
@@ -152,7 +160,7 @@ mod tests {
     }
 
     fn win(x: i32, y: i32, w: i32, h: i32) -> WinInfo {
-        WinInfo { rect: Rect { x, y, w, h }, ignorable: false }
+        WinInfo { rect: Rect { x, y, w, h }, ignorable: false, foreground: false }
     }
 
     #[test]
@@ -217,6 +225,26 @@ mod tests {
         ];
         assert_eq!(fullscreen_monitors(&windows, &monitors), vec!["top"]);
         assert!(fullscreen_monitors(&[], &monitors).is_empty());
+    }
+
+    #[test]
+    fn foreground_fullscreen_follows_the_window_that_has_the_keyboard() {
+        let monitors = vec![named("main", 0), named("right", 1920)];
+        let focused = |mut w: WinInfo| {
+            w.foreground = true;
+            w
+        };
+        // Jeu plein écran au premier plan, sur l'un ou l'autre écran.
+        assert!(foreground_fullscreen(&[focused(win(0, 0, 1920, 1080))], &monitors));
+        assert!(foreground_fullscreen(&[focused(win(1920, 0, 1920, 1080))], &monitors));
+        // Vidéo plein écran sur l'écran de droite, mais le clavier est à une fenêtre ordinaire.
+        assert!(!foreground_fullscreen(&[focused(win(100, 100, 800, 600)), win(1920, 0, 1920, 1080)], &monitors));
+        // Clic sur le bureau : il couvre l'écran, mais il est à ignorer.
+        let mut desktop = focused(win(0, 0, 1920, 1080));
+        desktop.ignorable = true;
+        assert!(!foreground_fullscreen(&[desktop], &monitors));
+        // Aucune fenêtre au premier plan (réduite, verrouillage).
+        assert!(!foreground_fullscreen(&[win(0, 0, 1920, 1080)], &monitors));
     }
 
     fn monitor(x: i32, y: i32, w: i32, h: i32, scale: f32) -> MonitorInfo {

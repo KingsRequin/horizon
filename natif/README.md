@@ -345,7 +345,8 @@ déranger », recharger, démarrage avec Windows, journal, quitter) ; `state.rs`
 - **Palette** (`src/palette/`, `src/ui/palette.rs`, `ui/palette.slint`) : fenêtre layered
   transparente créée au démarrage (620 × 470, sur l'écran de la souris, au cinquième haut),
   absente d'Alt+Tab mais activable ; raccourci global `RegisterHotKey` (`horizon_sys::hotkey`,
-  pas de crochet clavier) ; catalogue construit hors du fil de l'interface à chaque ouverture
+  pas de crochet clavier), libéré tant qu'une appli plein écran a le premier plan
+  (`palette::set_fullscreen`, appelé par la relecture du masquage, `foreground_fullscreen`) ; catalogue construit hors du fil de l'interface à chaque ouverture
   (`EV_PALETTE_ENTRIES` relance la recherche), classement `horizon_core::palette`, usage
   (`palette.json`). Perte du premier plan = fermeture ; Échap et
   une action rendent le premier plan à la fenêtre d'avant. Ouverte aussi par le menu de la

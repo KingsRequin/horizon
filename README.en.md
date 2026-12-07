@@ -81,7 +81,8 @@ Every feature in detail (French): [docs/guide.md](docs/guide.md).
 <img src="docs/images/edit.png" alt="Edit mode" width="100%">
 
 **Command palette** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>) — fuzzy search over your
-shortcuts, Start menu apps, audio devices, timer, profiles and more.
+shortcuts, Start menu apps, audio devices, timer, profiles and more. Its shortcut is left to the
+game (or any fullscreen app) in the foreground.
 
 **Widgets**
 

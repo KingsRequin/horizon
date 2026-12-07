@@ -77,7 +77,8 @@ ou d'un écran à l'autre, <kbd>+</kbd> pour en ajouter, <kbd>Ctrl</kbd>+<kbd>Z<
 <img src="docs/images/edit.png" alt="Mode édition" width="100%">
 
 **Palette de commandes** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>) : recherche floue dans tes
-raccourcis, les applis du menu Démarrer, les sorties audio, le minuteur, les profils…
+raccourcis, les applis du menu Démarrer, les sorties audio, le minuteur, les profils… Son
+raccourci est laissé au jeu (ou à toute appli plein écran) qui a le premier plan.
 
 **Widgets**
 
