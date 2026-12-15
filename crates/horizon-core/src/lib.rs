@@ -15,6 +15,7 @@ pub mod discord_rpc;
 pub mod dnd;
 pub mod geometry;
 pub mod git_status;
+pub mod gpu_probe;
 pub mod headset;
 pub mod headset_switch;
 pub mod hotkey;
