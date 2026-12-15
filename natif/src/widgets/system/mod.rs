@@ -165,8 +165,8 @@ pub fn start(app: &AppHandle) -> anyhow::Result<()> {
             // retour couvre toute l'absence (moyenne), sans fausse valeur.
             horizon_sys::presence::wait_while_away();
             tick += 1;
-            // Écrans modifiés : le pilote graphique a pu redémarrer, l'accès NVML ouvert avant
-            // ne doit plus servir (plantage dans nvml.dll sinon).
+            // Écrans modifiés : le pilote graphique a pu redémarrer, la sonde GPU (et son accès
+            // NVML d'avant, qui peut planter dans nvml.dll) est arrêtée et relancée plus tard.
             let changes = screen_changes();
             if changes != seen_screen_changes {
                 seen_screen_changes = changes;

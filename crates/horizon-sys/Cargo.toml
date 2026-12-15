@@ -70,6 +70,10 @@ features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Accessibility",
     "Win32_System_Threading",
+    # Sonde GPU (gpu_probe) : processus enfant dans un Job Object, sans fenêtre d'erreur.
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Diagnostics_Debug",
     "Win32_System_Power",
     "Win32_System_Recovery",
     "Win32_System_RemoteDesktop",

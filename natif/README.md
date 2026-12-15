@@ -26,6 +26,12 @@ des notifications y reste estompée.
 `--essai` ouvre aussi deux fenêtres d'essai de la plateforme (ordinaire et sans cadre) : saisie
 de texte, focus, clavier, clics, double-clic, clic droit, molette, curseurs.
 
+Un second `horizon.exe` tourne à côté d'Horizon : `horizon.exe --sonde-gpu`, la sonde qui lit le
+GPU NVIDIA (NVML) dans son propre processus. Elle meurt avec Horizon (Job Object) ; si elle meurt
+seule (pilote NVIDIA réinitialisé), le journal le note (« GPU : sonde arrêtée… ») et Horizon la
+relance 30 s plus tard. Deux `horizon.exe` dans le Gestionnaire des tâches, c'est donc normal ;
+`--quit` arrête les deux.
+
 ## Organisation
 
 ```

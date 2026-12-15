@@ -2,11 +2,17 @@
 //! `--essai` ouvre aussi les fenêtres d'essai de la plateforme (saisie, clavier, souris) ;
 //! `--notif-probe` affiche les notifications lues pendant 60 s, sans lancer Horizon ;
 //! `--check-plugin <dossier>` vérifie un plugin (code de sortie 0 : il se chargera) ;
-//! `--install-plugin <id>` l'installe depuis la bibliothèque.
+//! `--install-plugin <id>` l'installe depuis la bibliothèque ;
+//! `--sonde-gpu` : la sonde GPU (NVML) qu'Horizon lance lui-même dans un processus enfant
+//! (`horizon_sys::gpu_probe`).
 
 #![windows_subsystem = "windows"]
 
 fn main() {
+    // Avant tout le reste : la sonde ne prend ni le journal, ni l'instance unique, ni Slint.
+    if std::env::args().any(|a| a == horizon_sys::gpu_probe::ARG) {
+        std::process::exit(horizon_sys::gpu_probe::child_main());
+    }
     if std::env::args().any(|a| a == "--notif-probe") {
         return horizon_natif::notif_probe();
     }

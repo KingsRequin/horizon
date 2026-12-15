@@ -132,6 +132,11 @@ activé dans la page Plugins.
   en page dont la taille dépend de la largeur de la fenêtre fait une boucle de liaison (poser à la
   main). Autres pièges de Slint : `natif/README.md`.
 - Toute nouvelle fenêtre appelle `ui::accent::follow(&fenêtre)` (accent, animations réduites).
+- NVML (GPU NVIDIA) n'est jamais appelé dans le processus d'Horizon : une violation d'accès dans
+  nvml.dll (pilote réinitialisé) ne s'y rattrape pas. La sonde `horizon.exe --sonde-gpu`
+  (`horizon-sys/src/gpu_probe.rs`, règles dans `horizon-core/src/gpu_probe.rs`) le lit dans un
+  processus enfant (Job Object, relance après sa mort) ; tout exe qui crée un `Sampler` répond
+  à `--sonde-gpu`.
 - Jamais de courbe à rebond (`cubic-bezier(…, 1.2)`) sur une opacité : au-delà de 1, le rendu
   logiciel de Slint déborde en teintant une icône (panique en debug, alpha faux en release).
 - Scripts Python en heredoc : `\a`, `\U`… corrompent les chemins Windows, et certains caractères

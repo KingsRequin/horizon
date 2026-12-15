@@ -54,6 +54,23 @@ pub fn faults() -> Vec<Fault> {
     FAULTS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
+/// Panne d'une fonction relancée hors de `with_restart` (sonde GPU) : indisponible jusqu'à
+/// `fault_up`.
+pub(crate) fn fault_down(what: &str, error: &str) {
+    note(what, |f| {
+        (f.error, f.at_ms, f.down) = (error.to_owned(), horizon_core::time::now_ms(), true);
+        f.count += 1;
+    });
+}
+
+/// Fonction relancée après une panne notée par `fault_down` (rien si elle n'en a pas eu).
+pub(crate) fn fault_up(what: &str) {
+    let mut all = FAULTS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(f) = all.iter_mut().find(|f| f.what == what) {
+        f.down = false;
+    }
+}
+
 /// Exécute `body` jusqu'à ce qu'il se termine sans erreur (fin normale : canal fermé…). Après
 /// chaque erreur, `on_error` signale l'état « indisponible » (faux = arrêter), puis `body` est
 /// relancé après un délai croissant.

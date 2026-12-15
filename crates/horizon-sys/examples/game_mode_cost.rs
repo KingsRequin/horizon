@@ -33,6 +33,10 @@ fn measure(label: &str, secs: u64, mut f: impl FnMut()) -> f64 {
 }
 
 fn main() -> anyhow::Result<()> {
+    // `Sampler` lance cet exe en sonde GPU.
+    if std::env::args().any(|a| a == horizon_sys::gpu_probe::ARG) {
+        std::process::exit(horizon_sys::gpu_probe::child_main());
+    }
     let secs: u64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(20);
     let idle = measure("repos", secs, || std::thread::sleep(Duration::from_millis(50)));
 

@@ -19,6 +19,7 @@ pub mod input;
 pub mod fullscreen;
 pub mod installed;
 pub mod git;
+pub mod gpu_probe;
 pub mod launch;
 pub mod local_net;
 pub mod media;
