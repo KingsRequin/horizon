@@ -98,7 +98,7 @@ activé dans la page Plugins.
 - Une seule édition. Ce qui ne sert qu'à une appli de l'auteur ou à un usage particulier est un
   plugin, pas du code d'Horizon (`docs/PLUGINS.md`) : dans la bibliothèque publique
   (`KingsRequin/horizon-plugins` : Essaim, Serveurs, Quota Claude) s'il peut servir à d'autres,
-  sinon dans le dépôt privé `KingsRequin/horizon-plugins-prives` (Prisme, SharkApp, Livraison
+  sinon dans le dépôt privé `KingsRequin/horizon-plugins-prives` (Prisme, Livraison
   Shopopop ; installé par son `scripts\installer.ps1`, sans mise à jour automatique). Le relais
   BetterDiscord (KrispBridge, port 28642) reste un repli de Discord vocal et donne Krisp.
 - Un widget intégré qui devient un plugin : migration qui change son genre en `plugin:<id>` à la

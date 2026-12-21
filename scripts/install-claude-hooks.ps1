@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 # Événements suivis : début, question posée, outil exécuté, autorisation demandée, attente
 # d'une réponse, fin. PermissionRequest : horizon-hook observe seulement (aucune sortie, aucune
-# décision) ; un autre hook (SharkApp) peut décider, Claude Code les lance côte à côte.
+# décision) ; un autre hook peut décider, Claude Code les lance côte à côte.
 $events = 'SessionStart', 'UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Notification', 'Stop', 'SessionEnd'
 # Événements filtrés par nom d'outil : « * » = tous les outils.
 $toolEvents = 'PostToolUse', 'PermissionRequest'

@@ -5,7 +5,7 @@
 //! Il ne doit jamais gêner Claude Code : aucune sortie, code de retour toujours 0, délai court,
 //! Horizon fermé = rien ne se passe. Pour `PermissionRequest`, c'est essentiel : il observe
 //! seulement ; ne rien écrire sur la sortie standard et sortir avec 0 = aucune décision, la
-//! demande suit son cours (un autre hook, celui de SharkApp, peut décider). Il est volontairement minuscule (démarrage en quelques
+//! demande suit son cours (un autre hook peut décider). Il est volontairement minuscule (démarrage en quelques
 //! millisecondes, il tourne à chaque outil utilisé par Claude). Un ancien Horizon ignore le
 //! champ ajouté ; un nouvel Horizon accepte un événement sans ce champ.
 
