@@ -3,15 +3,15 @@
 //! veut) : les migrations qui en ajoutaient (Suggestions, Casque, Météo, Serveurs, Fenêtres,
 //! Essaim…) sont retirées ; leurs marques restent dans les fichiers, sans effet.
 
-use super::{BarLayout, BarRole, Interaction, Layout, WidgetKind};
+use super::{BarLayout, BarRole, Interaction, Layout, WidgetKind, Zone};
 use serde_json::Value;
 
 /// Marque de la migration qui renomme les clés de réglages en camelCase (`low_alert`).
 pub(crate) const MIGRATION_CAMEL_CASE: &str = "camel-case";
 /// Marque de la migration qui passe l'écran du haut d'« Information seule » à « Survol seul ».
 pub(crate) const MIGRATION_TOP_HOVER: &str = "top-hover";
-/// Marque de la migration qui remplace Éclairage et Batteries (intégrés d'avant) par les
-/// plugins Prisme et SharkApp, à la même place.
+/// Marque de la migration qui remplace Éclairage (intégré d'avant) par le plugin Prisme, à la
+/// même place, et retire Batteries (marque inchangée : elle est gardée dans les dispositions).
 pub(crate) const MIGRATION_PLUGINS: &str = "plugins-prisme-sharkapp";
 /// Marque de la migration qui remplace Essaim, Serveurs et Quota Claude (intégrés d'avant) par
 /// leurs plugins, à la même place.
@@ -50,17 +50,17 @@ impl BarLayout {
         }
     }
 
-    /// Éclairage → plugin Prisme, Batteries → plugin SharkApp (même identifiant, même place ;
-    /// le seuil d'alerte de Batteries devient le réglage `seuil` du plugin).
+    /// Éclairage → plugin Prisme (même identifiant, même place). Batteries est retiré : il
+    /// lisait les fichiers de SharkApp, une appli de l'auteur arrêtée le 2026-12-19, et le plugin
+    /// qui l'a remplacé un temps n'existe plus.
     fn migrate_to_plugins(&mut self) {
+        for z in Zone::ALL {
+            self.zone_mut(z).retain(|w| w.kind != WidgetKind::BATTERIES);
+        }
         for w in self.widgets_mut() {
             if w.kind == WidgetKind::LIGHTING {
                 w.kind = WidgetKind::PRISME_PLUGIN;
                 w.settings = Value::Null;
-            } else if w.kind == WidgetKind::BATTERIES {
-                let seuil = w.settings.get("lowAlert").cloned();
-                w.kind = WidgetKind::SHARKAPP_PLUGIN;
-                w.settings = seuil.map_or(Value::Null, |s| serde_json::json!({ "seuil": s }));
             }
         }
     }

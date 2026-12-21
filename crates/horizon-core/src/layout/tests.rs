@@ -539,24 +539,22 @@ fn bar_mut<'a>(l: &'a mut Layout, id: &str) -> &'a mut BarLayout {
 }
 
 #[test]
-fn lighting_and_batteries_become_plugins_in_place() {
-    // Disposition d'avant la migration : les widgets intégrés, avec un seuil réglé.
+fn lighting_becomes_a_plugin_in_place_and_batteries_is_removed() {
+    // Disposition d'avant la migration : les widgets intégrés, Batteries avec un seuil réglé.
     let mut l = Layout::default_for(&real_monitors());
-    let ids = (
-        l.add_widget("main", Zone::Right, WidgetKind::LIGHTING).unwrap(),
-        l.add_widget("main", Zone::Right, WidgetKind::BATTERIES).unwrap(),
-    );
+    let lighting = l.add_widget("main", Zone::Right, WidgetKind::LIGHTING).unwrap();
+    let batteries = l.add_widget("main", Zone::Right, WidgetKind::BATTERIES).unwrap();
     let main = bar_mut(&mut l, "main");
-    let (i, j) = (main.right.len() - 2, main.right.len() - 1);
-    main.right[j].settings = json!({ "lowAlert": 20 });
+    let before = main.right.len();
+    let i = before - 2;
+    main.right[i + 1].settings = json!({ "lowAlert": 20 });
     l.migrations.retain(|m| m != MIGRATION_PLUGINS);
     l.migrate();
     let main = bar(&l, "main");
     assert_eq!(main.right[i].kind, WidgetKind::PRISME_PLUGIN);
-    assert_eq!(main.right[i].id, ids.0, "même exemplaire");
-    assert_eq!(main.right[j].kind, WidgetKind::SHARKAPP_PLUGIN);
-    assert_eq!(main.right[j].settings, json!({ "seuil": 20 }));
-    assert_eq!(main.right[j].id, ids.1);
+    assert_eq!(main.right[i].id, lighting, "même exemplaire");
+    assert_eq!(main.right.len(), before - 1);
+    assert!(l.all_widgets().all(|w| w.id != batteries && w.kind != WidgetKind::BATTERIES));
 }
 
 #[test]

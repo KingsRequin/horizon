@@ -85,7 +85,8 @@ impl WidgetKind {
     pub const CLAUDE_QUOTA: WidgetKind = WidgetKind("claude_quota");
     pub const SUGGESTIONS: WidgetKind = WidgetKind("suggestions");
     pub const HEADSET: WidgetKind = WidgetKind("headset");
-    /// Éclairage et Batteries d'avant les plugins (migrés vers `PRISME_PLUGIN`, `SHARKAPP_PLUGIN`).
+    /// Éclairage et Batteries d'avant les plugins (Éclairage migré vers `PRISME_PLUGIN`, Batteries
+    /// retiré).
     pub const LIGHTING: WidgetKind = WidgetKind("lighting");
     pub const WEATHER: WidgetKind = WidgetKind("weather");
     pub const CALENDAR: WidgetKind = WidgetKind("calendar");
@@ -98,7 +99,6 @@ impl WidgetKind {
     pub const ESSAIM: WidgetKind = WidgetKind("essaim");
     /// Plugins de la bibliothèque qui remplacent des widgets intégrés d'avant.
     pub const PRISME_PLUGIN: WidgetKind = WidgetKind("plugin:prisme");
-    pub const SHARKAPP_PLUGIN: WidgetKind = WidgetKind("plugin:sharkapp");
     pub const ESSAIM_PLUGIN: WidgetKind = WidgetKind("plugin:essaim");
     pub const SERVEURS_PLUGIN: WidgetKind = WidgetKind("plugin:serveurs");
     pub const CLAUDE_QUOTA_PLUGIN: WidgetKind = WidgetKind("plugin:claude-quota");
