@@ -123,17 +123,8 @@ impl Surface {
         &self.inst
     }
 
-    /// Largeur voulue par le composant (px logiques).
-    pub fn preferred_width(&self) -> f32 {
-        self.preferred().0
-    }
-
-    /// Hauteur voulue par le composant (px logiques).
-    pub fn preferred_height(&self) -> f32 {
-        self.preferred().1
-    }
-
-    fn preferred(&self) -> (f32, f32) {
+    /// Dimensions voulues par le composant (px logiques), en une seule mesure.
+    pub fn preferred(&self) -> (f32, f32) {
         use i_slint_core::item_tree::ItemTreeRc;
         use i_slint_core::layout::Orientation;
         let inner = i_slint_core::window::WindowInner::from_pub(self.win.window());

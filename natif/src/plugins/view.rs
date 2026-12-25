@@ -417,10 +417,11 @@ fn refresh(label: &str) {
         let mut preferred = (0.0, 0.0);
         if let Some(surface) = &surface {
             own_clicks = matches!(surface.instance().get_property("own-clicks"), Ok(Value::Bool(true)));
-            preferred = bounded((surface.preferred_width(), surface.preferred_height()), panel);
-        }
-        if let Some(surface) = &surface {
             super::script::surface_created(&name, &k.1, surface);
+            // Un panneau ne publie sa taille qu'avec sa première image complète.
+            if !panel {
+                preferred = bounded(surface.preferred(), false);
+            }
         }
         STATE.with_borrow_mut(|s| {
             if let Some(v) = s.views.get_mut(&k) {
@@ -507,6 +508,19 @@ fn stop_if_idle() {
     });
 }
 
+/// Le placement vient de l'image précédente. Ne garder que la dimension imposée
+/// par l'hôte, sinon Slint étire l'ancien rendu à la taille qu'on vient d'annoncer.
+fn frame_size(panel: bool, label: &str, preferred: (f32, f32), placed: (f32, f32)) -> (f32, f32) {
+    if !panel {
+        (preferred.0, placed.1)
+    } else if label != crate::popup::LABEL && placed.0 > 0.0 {
+        // Une tuile impose la largeur de sa colonne.
+        (placed.0, preferred.1)
+    } else {
+        preferred
+    }
+}
+
 /// Une image : les exemplaires qui ont changé sont redessinés, leurs fenêtres relisent.
 fn tick() {
     struct Job {
@@ -541,21 +555,26 @@ fn tick() {
             continue;
         }
         let mut surface = job.surface.borrow_mut();
-        let preferred = bounded((surface.preferred_width(), surface.preferred_height()), job.panel);
-        let size = if job.panel {
-            (if job.placed.0 > 0.0 { job.placed.0 } else { preferred.0 }, if job.placed.1 > 0.0 { job.placed.1 } else { preferred.1 })
-        } else {
-            (preferred.0, job.placed.1)
-        };
+        let mut preferred = bounded(surface.preferred(), job.panel);
+        let size = frame_size(job.panel, label, preferred, job.placed);
         let max = if job.panel { PANEL_MAX } else { WIDGET_MAX };
         let sentinel = (!job.rendered).then(super::sentinel_path);
         if let Some(f) = &sentinel {
             super::sentinel_arm(f, &job.plugin);
         }
         let t = horizon_sys::thread_time::CpuMeter::start();
-        // Largeur nulle (rien à montrer) : dessiné quand même sur un pixel, sinon un élément
-        // conditionnel qui devrait apparaître ne serait jamais créé (et la largeur resterait nulle).
-        let image = if size.1 > 0.0 { surface.render(size.0.max(1.0), size.1, max) } else { None };
+        // render_size garde au moins un pixel pour construire les éléments conditionnels.
+        let mut image = if job.panel || size.1 > 0.0 { surface.render(size.0, size.1, max) } else { None };
+        // Slint crée les lignes des listes au premier dessin. Si elles changent la
+        // mesure, terminer ce rendu hors écran avant d'afficher le panneau. Une seule
+        // reprise, même pour un plugin dont la taille dépend de celle de sa fenêtre.
+        if job.panel && !job.rendered && image.is_some() {
+            preferred = bounded(surface.preferred(), true);
+            let measured = frame_size(true, label, preferred, job.placed);
+            if measured != size {
+                image = surface.render(measured.0, measured.1, max).or(image);
+            }
+        }
         drop(surface);
         let took = t.elapsed();
         if let Some(f) = &sentinel {
@@ -568,18 +587,12 @@ fn tick() {
             app.state::<Plugins>().record_cost(&job.plugin, took.as_micros() as u64);
         }
         let dirty = image.is_some() || preferred != job.preferred;
-        if image.is_some() && !job.rendered {
-            STATE.with_borrow_mut(|s| {
-                if let Some(v) = s.views.get_mut(&job.key) {
-                    v.rendered = true;
-                }
-            });
-        }
         if dirty {
             STATE.with_borrow_mut(|s| {
                 if let Some(v) = s.views.get_mut(&job.key) {
                     v.preferred = preferred;
                     if let Some(img) = image {
+                        v.rendered = true;
                         v.image = img;
                     }
                 }
@@ -598,4 +611,27 @@ fn tick() {
 pub fn plugin_of(app: &AppHandle, instance: &str) -> Option<String> {
     let kind = app.state::<crate::state::AppState>().read(|l| l.widgets().find(|w| w.id == instance).map(|w| w.kind))?;
     horizon_core::plugin::id_of_kind(kind.as_str()).map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::frame_size;
+
+    #[test]
+    fn popup_uses_current_measurement_even_before_placement() {
+        let popup = crate::popup::LABEL;
+        let header = (280.0, 40.0);
+        let full = (320.0, 155.0);
+        assert_eq!(frame_size(true, popup, full, header), full);
+        assert_eq!(frame_size(true, popup, header, full), header);
+    }
+
+    #[test]
+    fn tile_constrains_width_and_bar_constrains_height() {
+        let preferred = (300.0, 120.0);
+        let placed = (200.0, 40.0);
+        assert_eq!(frame_size(true, "bar", preferred, placed), (200.0, 120.0));
+        assert_eq!(frame_size(true, "bar", preferred, (0.0, 0.0)), preferred);
+        assert_eq!(frame_size(false, "bar", preferred, placed), (300.0, 40.0));
+    }
 }
